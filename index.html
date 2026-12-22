@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>ThePureNoor Mascot</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0c11; }
+  body { color: #f7ecdb; font-family: system-ui, sans-serif; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<p id='msg'>Loading ThePureNoor...</p>
+<script>
+(async () => {
+  try {
+    const parts = await Promise.all(['parts/chunk1.txt', 'parts/chunk2.txt', 'parts/chunk3.txt'].map(u => fetch(u).then(r => r.text())));
+    const b64 = parts.join('').replace(/\s+/g, '');
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const html = await new Response(stream).text();
+    document.open();
+    document.write(html);
+    document.close();
+  } catch (e) {
+    document.getElementById('msg').textContent = 'Could not load the mascot.';
+  }
+})();
+</script>
+</body>
+</html>
