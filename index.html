@@ -14,8 +14,10 @@
 <script>
 (async () => {
   try {
-    const parts = await Promise.all(['parts/chunk1.txt', 'parts/chunk2.txt', 'parts/chunk3.txt'].map(u => fetch(u).then(r => r.text())));
-    const b64 = parts.join('').replace(/\s+/g, '');
+    const urls = [];
+    for (let i = 1; i <= 13; i++) urls.push('parts/p' + i + '.txt');
+    const parts = await Promise.all(urls.map(u => fetch(u).then(r => r.text())));
+    const b64 = parts.map(t => t.replace(/^p\d+:/, '').trim()).join('').replace(/\s+/g, '');
     const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
     const html = await new Response(stream).text();
