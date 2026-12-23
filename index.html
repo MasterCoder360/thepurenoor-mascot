@@ -22,6 +22,7 @@
     const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
     let html = await new Response(stream).text();
     html = html.replace(/\/\/ (?:targets|current|rotateX|rotateY|pupil x in svg units|pupil y|random natural blinks|click: happy hop \+ sparkles) /g, ' ');
+    html = html.replace(/<g class='shoulder'>.*?<\/g>/, '');
     document.open();
     document.write(html);
     document.close();
