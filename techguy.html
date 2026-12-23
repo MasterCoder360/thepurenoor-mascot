@@ -39,7 +39,8 @@
 </div>
 <script>
 (function(){
-  var CHUNKS = ["techguy-lottie-00.txt","techguy-lottie-01.txt","techguy-lottie-02.txt","techguy-lottie-03.txt","techguy-lottie-04.txt","techguy-lottie-05.txt","techguy-lottie-06.txt","techguy-lottie-07.txt"];
+  var PACK = ["techguy-pack-00.txt","techguy-pack-01.txt","techguy-pack-02.txt","techguy-pack-03.txt","techguy-pack-04.txt","techguy-pack-05.txt","techguy-pack-06.txt","techguy-pack-07.txt","techguy-pack-08.txt","techguy-pack-09.txt","techguy-pack-10.txt","techguy-pack-11.txt","techguy-pack-12.txt"];
+  var SEP = '\n/*@@JSON@@*/\n';
   var stage = document.getElementById('stage');
   var box = document.getElementById('box');
   var anim = null, cheering = false;
@@ -101,53 +102,51 @@
   window.addEventListener('pointerleave', function(){ aim(0); });
   document.addEventListener('mouseleave', function(){ aim(0); });
 
-  function loadLottie(cb){
-    if (window.lottie) return cb();
-    var srcs = [
-      'https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_svg.min.js',
-      'https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie_svg.min.js',
-      'https://unpkg.com/lottie-web@5.12.2/build/player/lottie_svg.min.js'
-    ];
-    (function next(i){
-      if (i >= srcs.length) return;
-      var s = document.createElement('script');
-      s.src = srcs[i];
-      s.onload = function(){ if (window.lottie) cb(); else next(i + 1); };
-      s.onerror = function(){ next(i + 1); };
-      document.head.appendChild(s);
-    })(0);
-  }
-  function getData(cb){
-    var parts = new Array(CHUNKS.length), left = CHUNKS.length, failed = false;
-    CHUNKS.forEach(function(nm, i){
-      fetch('./' + nm, { cache: 'force-cache' }).then(function(r){ return r.text(); }).then(function(t){
-        parts[i] = t;
-        if (--left === 0 && !failed) finish();
-      }).catch(function(){ failed = true; });
-    });
-    function finish(){
-      var s = parts.join('').replace(/T\d*:/g, '').replace(/\s+/g, '');
-      var bin = atob(s), bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-      new Response(stream).text().then(function(txt){ cb(JSON.parse(txt)); });
-    }
+  function fail(msg){
+    var d = document.querySelector('.hint');
+    if (d) d.textContent = msg;
   }
 
-  loadLottie(function(){
-    getData(function(data){
-      anim = lottie.loadAnimation({
-        container: box, renderer: 'svg', loop: false, autoplay: false,
-        animationData: data,
-        rendererSettings: { preserveAspectRatio: 'xMidYMid meet' }
-      });
-      anim.addEventListener('DOMLoaded', function(){
-        wrapTilt();
-        if (reduce) { anim.goToAndStop(0, true); } else { startIdle(); }
-      });
-      anim.addEventListener('complete', onComplete);
+  function boot(packText){
+    var idx = packText.indexOf(SEP);
+    var js = packText.slice(0, idx);
+    var data = JSON.parse(packText.slice(idx + SEP.length));
+    var sc = document.createElement('script');
+    sc.textContent = js;
+    document.head.appendChild(sc);
+    if (!window.lottie) { fail('Could not start animation.'); return; }
+    anim = lottie.loadAnimation({
+      container: box, renderer: 'svg', loop: false, autoplay: false,
+      animationData: data,
+      rendererSettings: { preserveAspectRatio: 'xMidYMid meet' }
     });
-  });
+    anim.addEventListener('DOMLoaded', function(){
+      wrapTilt();
+      if (reduce) { anim.goToAndStop(0, true); } else { startIdle(); }
+    });
+    anim.addEventListener('complete', onComplete);
+  }
+
+  function getPack(){
+    var parts = new Array(PACK.length), left = PACK.length, bad = false;
+    PACK.forEach(function(nm, i){
+      fetch('./' + nm).then(function(r){ if (!r.ok) throw new Error('load'); return r.text(); }).then(function(t){
+        parts[i] = t.trim();
+        if (--left === 0 && !bad) decode();
+      }).catch(function(){ bad = true; fail('Could not load.'); });
+    });
+    function decode(){
+      try {
+        var s = parts.join('').replace(/P\d*:/g, '').replace(/\s+/g, '');
+        var bin = atob(s), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        new Response(stream).text().then(boot).catch(function(){ fail('Could not unpack animation.'); });
+      } catch (err) { fail('Could not unpack animation.'); }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', getPack);
+  else getPack();
 })();
 </script>
 </body>
