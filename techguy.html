@@ -4,7 +4,7 @@
 (async function(){
   try{
     var parts=[];
-    for(var i=0;i<5;i++){
+    for(var i=0;i<3;i++){
       var n=('0'+i).slice(-2);
       var r=await fetch('techguy-data-'+n+'.txt');
       var t=await r.text();
