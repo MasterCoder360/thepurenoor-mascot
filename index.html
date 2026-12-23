@@ -23,6 +23,7 @@
     let html = await new Response(stream).text();
     html = html.replace(/\/\/ (?:targets|current|rotateX|rotateY|pupil x in svg units|pupil y|random natural blinks|click: happy hop \+ sparkles) /g, ' ');
     html = html.replace(/<g class='shoulder'>.*?<\/g>/, '');
+    html = html.replace("<rect x='788' y='440' width='70' height='90' fill='#000'/>", "<rect x='777' y='440' width='81' height='90' fill='#000'/>");
     document.open();
     document.write(html);
     document.close();
